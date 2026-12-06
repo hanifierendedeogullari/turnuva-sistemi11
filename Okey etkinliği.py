@@ -1,144 +1,126 @@
 import streamlit as st
 import random
 
-# Sayfa ayarları
-st.set_page_config(
-    page_title="Okey Turnuva Sistemi",
-    page_icon="🀄",
-    layout="wide"
-)
+st.set_page_config(page_title="Okey Turnuva Sistemi", page_icon="🀄", layout="wide")
 
-# Hafıza (Session State) Başlatma
-if "takimlar" not in st.session_state:
-    st.session_state.takimlar = []
-if "tur_listesi" not in st.session_state:
-    st.session_state.tur_listesi = []
-if "tur_sayaci" not in st.session_state:
-    st.session_state.tur_sayaci = 1
-if "gecmis_maclar" not in st.session_state:
-    st.session_state.gecmis_maclar = []
-if "son_puanlar" not in st.session_state:
-    st.session_state.son_puanlar = {}
+for k, v in [("takimlar", []), ("tur_listesi", []), ("tur_sayaci", 1), ("gecmis_maclar", []), ("son_puanlar", {})]:
+    if k not in st.session_state:
+        st.session_state[k] = v
 
-def tur_adi_belirle(takim_sayisi):
-    if takim_sayisi == 2:
-        return "🏆 FİNAL"
-    elif takim_sayisi <= 4:
-        return "🔥 YARI FİNAL"
-    elif takim_sayisi <= 8:
-        return "⚡ ÇEYREK FİNAL"
-    elif takim_sayisi <= 16:
-        return "🎯 SON 16 TURU (Çeyrek Final Öncesi)"
-    else:
-        return f"🎯 {st.session_state.tur_sayaci}. ELEME TURU (Çeyrek Final Öncesi)"
+def tur_adi_belirle(n):
+    if n == 2: return "🏆 FİNAL"
+    if n <= 4: return "🔥 YARI FİNAL"
+    if n <= 8: return "⚡ ÇEYREK FİNAL"
+    if n <= 16: return "🎯 SON 16 TURU (Çeyrek Final Öncesi)"
+    return f"🎯 {st.session_state.tur_sayaci}. ELEME TURU (Çeyrek Final Öncesi)"
 
 st.title("🀄 Okey Turnuvası - Doğrudan Eleme Sistemi")
-st.write("Takımları ekleyin, kura çekin ve maç sonu puanlarını girerek şampiyonu belirleyin.")
-
 st.divider()
 
-# ==========================================
-# BÖLÜM 1: TAKIM EKLEME VE KURA ÇEKİMİ
-# ==========================================
+# 1. BÖLÜM: TAKIM KAYDI & KURA
 st.header("1️⃣ Takım Kaydı & Kura Çekimi")
-col1, col2 = st.columns([1, 1])
+col1, col2 = st.columns(2)
 
 with col1:
-    st.subheader("Yeni Takım Ekle")
-    varsayilan_ad = f"Takım {len(st.session_state.takimlar) + 1}"
-    takim_adi = st.text_input("Takım Adı:", value=varsayilan_ad)
-    oyuncular = st.text_input(
-        "Takımdaki Oyuncular:",
-        placeholder="Örn: Ahmet & Mehmet"
-    )
+    takim_adi = st.text_input("Takım Adı:", value=f"Takım {len(st.session_state.takimlar) + 1}")
+    oyuncular = st.text_input("Takımdaki Oyuncular:", placeholder="Örn: Ahmet & Mehmet")
+    if st.button("➕ Takımı Turnuvaya Ekle", type="primary") and takim_adi.strip():
+        tam = f"{takim_adi.strip()} ({oyuncular.strip()})" if oyuncular.strip() else takim_adi.strip()
+        st.session_state.takimlar.append(tam)
+        st.rerun()
 
-    if st.button("➕ Takımı Turnuvaya Ekle", type="primary"):
-        if takim_adi.strip():
-            if oyuncular.strip():
-                tam_isim = f"{takim_adi.strip()} ({oyuncular.strip()})"
-            else:
-                tam_isim = takim_adi.strip()
-
-            st.session_state.takimlar.append(tam_isim)
-            st.success(f"✅ {tam_isim} eklendi!")
-            st.rerun()
-        else:
-            st.warning("Lütfen bir takım adı girin.")
-
-    st.write("")
     if st.button("🗑️ Turnuvayı Sıfırla (Yeni Turnuva)"):
-        st.session_state.takimlar = []
-        st.session_state.tur_listesi = []
-        st.session_state.gecmis_maclar = []
-        st.session_state.son_puanlar = {}
-        st.session_state.tur_sayaci = 1
+        st.session_state.update({"takimlar": [], "tur_listesi": [], "gecmis_maclar": [], "son_puanlar": {}, "tur_sayaci": 1})
         st.rerun()
 
 with col2:
-    takim_sayisi = len(st.session_state.takimlar)
-    st.subheader(f"Turnuvadaki Aktif Takımlar ({takim_sayisi} Takım)")
+    st.subheader(f"Aktif Takımlar ({len(st.session_state.takimlar)} Takım)")
+    for idx, t in enumerate(st.session_state.takimlar):
+        c_ad, c_sil = st.columns([4, 1])
+        c_ad.write(f"**{idx + 1}.** {t}")
+        if c_sil.button("Sil", key=f"sil_{idx}"):
+            st.session_state.takimlar.pop(idx)
+            st.rerun()
 
-    if st.session_state.takimlar:
-        for idx, t in enumerate(st.session_state.takimlar):
-            c_ad, c_sil = st.columns([4, 1])
-            with c_ad:
-                st.write(f"**{idx + 1}.** {t}")
-            with c_sil:
-                if st.button("Sil", key=f"takim_sil_{idx}"):
-                    st.session_state.takimlar.pop(idx)
-                    st.rerun()
-
-        st.divider()
-        if st.button("🎲 1. Tur Kurasını Çek ve Eşleşmeleri Başlat", type="primary"):
-            if len(st.session_state.takimlar) < 2:
-                st.warning("Kura çekmek için en az 2 takım eklemelisiniz.")
-            else:
-                st.session_state.tur_sayaci = 1
-                st.session_state.son_puanlar = {}
-                havuz = st.session_state.takimlar.copy()
-                random.shuffle(havuz)
-
-                eslesmeler = []
-                for i in range(0, len(havuz) - 1, 2):
-                    eslesmeler.append({
-                        "mac_no": (i // 2) + 1,
-                        "takim1": havuz[i],
-                        "takim2": havuz[i + 1],
-                        "bay_sebebi": ""
-                    })
-
-                if len(havuz) % 2 == 1:
-                    eslesmeler.append({
-                        "mac_no": len(eslesmeler) + 1,
-                        "takim1": havuz[-1],
-                        "takim2": "BAY (Otomatik Tur Atladı)",
-                        "bay_sebebi": "1. Tur Kura Sonucu"
-                    })
-
-                st.session_state.tur_listesi = eslesmeler
-                st.success("✅ 1. Tur kurası çekildi! Eşleşmeler aşağıda açıldı.")
-    else:
-        st.info("Henüz takım eklenmedi. Sol taraftan takım ekleyerek başlayın.")
+    if st.session_state.takimlar and st.button("🎲 1. Tur Kurasını Çek ve Başlat", type="primary"):
+        if len(st.session_state.takimlar) < 2:
+            st.warning("En az 2 takım eklemelisiniz.")
+        else:
+            st.session_state.tur_sayaci = 1
+            st.session_state.son_puanlar = {}
+            havuz = st.session_state.takimlar.copy()
+            random.shuffle(havuz)
+            eslesmeler = [{"mac_no": (i // 2) + 1, "t1": havuz[i], "t2": havuz[i + 1], "sebep": ""} for i in range(0, len(havuz) - 1, 2)]
+            if len(havuz) % 2 == 1:
+                eslesmeler.append({"mac_no": len(eslesmeler) + 1, "t1": havuz[-1], "t2": "BAY", "sebep": "1. Tur Kura Sonucu"})
+            st.session_state.tur_listesi = eslesmeler
+            st.rerun()
 
 st.divider()
-
-# ==========================================
-# BÖLÜM 2: ÇEYREK FİNAL / YARI FİNAL / FİNAL VE PUAN GİRİŞİ
-# ==========================================
-aktif_takim_sayisi = len(st.session_state.takimlar)
-tur_basligi = tur_adi_belirle(aktif_takim_sayisi)
-
+# 2. BÖLÜM: ÇEYREK FİNAL / YARI FİNAL / FİNAL
+tur_basligi = tur_adi_belirle(len(st.session_state.takimlar))
 st.header(f"2️⃣ {tur_basligi} — Maçlar ve Puan Girişi")
-st.caption("Kural: Puanı DÜŞÜK olan takım üst tura çıkar. 2. turdan itibaren tek takım kalırsa önceki turda en düşük puanlı takım BAY geçer.")
+st.caption("Kural: Puanı DÜŞÜK olan üst tura çıkar. 2. turdan itibaren tek takım kalırsa önceki turun en düşük puanlısı BAY geçer.")
 
 if not st.session_state.tur_listesi:
-    if len(st.session_state.takimlar) == 1 and len(st.session_state.gecmis_maclar) > 0:
-        sampiyon = st.session_state.takimlar[0]
+    if len(st.session_state.takimlar) == 1 and st.session_state.gecmis_maclar:
         st.balloons()
-        st.success(f"🎉 TURNUVA ŞAMPİYONU: **{sampiyon}** 🎉")
+        st.success(f"🎉 TURNUVA ŞAMPİYONU: **{st.session_state.takimlar[0]}** 🎉")
     else:
-        st.info("Henüz kura çekilmedi. Yukarıdan takımları ekleyip '1. Tur Kurasını Çek' butonuna basın.")
+        st.info("Yukarıdan takımları ekleyip '1. Tur Kurasını Çek' butonuna basın.")
 else:
     for idx, mac in enumerate(st.session_state.tur_listesi):
         with st.container(border=True):
-            t1 = mac["takim1"]
+            t1, t2, sebep = mac["t1"], mac["t2"], mac["sebep"]
+            st.markdown(f"#### Maç {mac['mac_no']}: `{t1}` 🆚 `{t2}`")
+            if t2 == "BAY":
+                st.success(f"Üst tura doğrudan çıktı: **{t1}** ({sebep})")
+                if st.button("✅ Onayla ve Kaldır", key=f"bay_{st.session_state.tur_sayaci}_{idx}"):
+                    st.session_state.gecmis_maclar.append({"Tur": tur_basligi, "Eşleşme": f"{t1} vs BAY", "Skor": sebep, "Üst Tura Çıkan": t1, "Elenen": "-"})
+                    st.session_state.tur_listesi.pop(idx)
+                    st.rerun()
+            else:
+                c1, c2, c3 = st.columns(3)
+                p1 = c1.number_input(f"{t1} Puanı:", min_value=0, step=10, key=f"p1_{st.session_state.tur_sayaci}_{idx}")
+                p2 = c2.number_input(f"{t2} Puanı:", min_value=0, step=10, key=f"p2_{st.session_state.tur_sayaci}_{idx}")
+                c3.write("")
+                if c3.button("🏆 Onayla & Üst Tura Çıkar", key=f"onay_{st.session_state.tur_sayaci}_{idx}", type="primary"):
+                    if p1 == p2:
+                        st.error("Puanlar eşit olamaz!")
+                    else:
+                        kazanan, kaybeden, k_puan = (t1, t2, p1) if p1 < p2 else (t2, t1, p2)
+                        st.session_state.son_puanlar[kazanan] = k_puan
+                        st.session_state.takimlar.remove(kaybeden)
+                        st.session_state.son_puanlar.pop(kaybeden, None)
+                        st.session_state.gecmis_maclar.append({"Tur": tur_basligi, "Eşleşme": f"{t1} vs {t2}", "Skor": f"{p1} - {p2}", "Üst Tura Çıkan": kazanan, "Elenen": kaybeden})
+                        st.session_state.tur_listesi.pop(idx)
+                        st.rerun()
+
+    if not st.session_state.tur_listesi and len(st.session_state.takimlar) > 1:
+        st.info(f"Bu tur bitti! Kalan takım: **{len(st.session_state.takimlar)}**")
+        if st.button("➡️ Üst Tur Kurasını Çek", type="primary"):
+            st.session_state.tur_sayaci += 1
+            kalanlar = st.session_state.takimlar.copy()
+            bay_t, bay_p = None, None
+            if len(kalanlar) % 2 == 1:
+                puanlilar = [t for t in kalanlar if t in st.session_state.son_puanlar]
+                if puanlilar:
+                    bay_t = min(puanlilar, key=lambda t: st.session_state.son_puanlar[t])
+                    bay_p = st.session_state.son_puanlar[bay_t]
+                    kalanlar.remove(bay_t)
+                else:
+                    random.shuffle(kalanlar)
+                    bay_t = kalanlar.pop()
+            random.shuffle(kalanlar)
+            yeni = [{"mac_no": (i // 2) + 1, "t1": kalanlar[i], "t2": kalanlar[i + 1], "sebep": ""} for i in range(0, len(kalanlar) - 1, 2)]
+            if bay_t:
+                yeni.append({"mac_no": len(yeni) + 1, "t1": bay_t, "t2": "BAY", "sebep": f"En düşük puan ({bay_p})" if bay_p is not None else "Kura"})
+            st.session_state.son_puanlar = {}
+            st.session_state.tur_listesi = yeni
+            st.rerun()
+
+# 3. BÖLÜM: GEÇMİŞ TABLOSU
+if st.session_state.gecmis_maclar:
+    st.divider()
+    st.subheader("📜 Tamamlanan Maçlar ve Turnuva Geçmişi")
+    st.table(st.session_state.gecmis_maclar)
