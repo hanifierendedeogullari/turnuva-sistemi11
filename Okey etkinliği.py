@@ -1,7 +1,44 @@
 import streamlit as st
 import random
+import base64
+import os
 
 st.set_page_config(page_title="Okey Turnuva Sistemi", page_icon="🀄", layout="wide")
+
+def arka_plan_ekle(dosya_adi="logo.png"):
+    bg_css = ""
+    if os.path.exists(dosya_adi):
+        with open(dosya_adi, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode()
+        bg_css = f"""
+        .stApp::before {{
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/png;base64,{b64}");
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-size: 420px auto;
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 0;
+        }}
+        """
+    st.markdown(f"""
+    <style>
+        .stApp {{ background-color: #f8fafc !important; color: #0f172a !important; }}
+        header[data-testid="stHeader"] {{ background: transparent !important; }}
+        .main .block-container {{ position: relative; z-index: 1; }}
+        h1, h2, h3, h4, p, span, label, div {{ color: #0f172a; }}
+        div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background-color: rgba(255, 255, 255, 0.82) !important;
+            border-color: #cbd5e1 !important;
+        }}
+        {bg_css}
+    </style>
+    """, unsafe_allow_html=True)
+
+arka_plan_ekle("logo.png")
 
 for k, v in [("takimlar", []), ("tur_listesi", []), ("tur_sayaci", 1), ("gecmis_maclar", []), ("son_puanlar", {})]:
     if k not in st.session_state:
@@ -14,7 +51,7 @@ def tur_adi_belirle(n):
     if n <= 16: return "🎯 SON 16 TURU (Çeyrek Final Öncesi)"
     return f"🎯 {st.session_state.tur_sayaci}. ELEME TURU (Çeyrek Final Öncesi)"
 
-st.title("🀄 Okey Turnuvası - Doğrudan Eleme Sistemi")
+st.title("🀄 AKÜ Bilişim Topluluğu — Okey Turnuvası")
 st.divider()
 
 # 1. BÖLÜM: TAKIM KAYDI & KURA
@@ -60,7 +97,8 @@ with col2:
             st.session_state.tur_listesi = eslesmeler
             st.rerun()
 
-st.divider()# 2. BÖLÜM: ÇEYREK FİNAL / YARI FİNAL / FİNAL
+st.divider()
+# 2. BÖLÜM: ÇEYREK FİNAL / YARI FİNAL / FİNAL
 tur_basligi = tur_adi_belirle(len(st.session_state.takimlar))
 st.header(f"2️⃣ {tur_basligi} — Maçlar ve Puan Girişi")
 st.caption("Kural: Puanı DÜŞÜK olan üst tura çıkar. 2. turdan itibaren tek takım kalırsa önceki turun en düşük puanlısı BAY geçer.")
