@@ -1,44 +1,7 @@
 import streamlit as st
 import random
-import base64
-import os
 
 st.set_page_config(page_title="Okey Turnuva Sistemi", page_icon="🀄", layout="wide")
-
-def arka_plan_ekle(dosya_adi="logo.png"):
-    bg_css = ""
-    if os.path.exists(dosya_adi):
-        with open(dosya_adi, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode()
-        bg_css = f"""
-        .stApp::before {{
-            content: "";
-            position: fixed;
-            inset: 0;
-            background-image: url("data:image/png;base64,{b64}");
-            background-repeat: no-repeat;
-            background-position: center center;
-            background-size: 420px auto;
-            opacity: 0.12;
-            pointer-events: none;
-            z-index: 0;
-        }}
-        """
-    st.markdown(f"""
-    <style>
-        .stApp {{ background-color: #f8fafc !important; color: #0f172a !important; }}
-        header[data-testid="stHeader"] {{ background: transparent !important; }}
-        .main .block-container {{ position: relative; z-index: 1; }}
-        h1, h2, h3, h4, p, span, label, div {{ color: #0f172a; }}
-        div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background-color: rgba(255, 255, 255, 0.82) !important;
-            border-color: #cbd5e1 !important;
-        }}
-        {bg_css}
-    </style>
-    """, unsafe_allow_html=True)
-
-arka_plan_ekle("logo.png")
 
 for k, v in [("takimlar", []), ("tur_listesi", []), ("tur_sayaci", 1), ("gecmis_maclar", []), ("son_puanlar", {})]:
     if k not in st.session_state:
@@ -51,7 +14,7 @@ def tur_adi_belirle(n):
     if n <= 16: return "🎯 SON 16 TURU (Çeyrek Final Öncesi)"
     return f"🎯 {st.session_state.tur_sayaci}. ELEME TURU (Çeyrek Final Öncesi)"
 
-st.title("🀄 AKÜ Bilişim Topluluğu — Okey Turnuvası")
+st.title("🀄 Okey Turnuvası - Doğrudan Eleme Sistemi")
 st.divider()
 
 # 1. BÖLÜM: TAKIM KAYDI & KURA
@@ -59,14 +22,10 @@ st.header("1️⃣ Takım Kaydı & Kura Çekimi")
 col1, col2 = st.columns(2)
 
 with col1:
-    with st.form("takim_ekle_formu", clear_on_submit=True):
-        takim_adi = st.text_input("Takım Adı:", placeholder="Örn: A Takımı")
-        oyuncular = st.text_input("Takımdaki Oyuncular:", placeholder="Örn: Ahmet & Mehmet")
-        eklendi = st.form_submit_button("➕ Takımı Turnuvaya Ekle", type="primary")
-
-    if eklendi:
-        ad = takim_adi.strip() if takim_adi.strip() else f"Takım {len(st.session_state.takimlar) + 1}"
-        tam = f"{ad} ({oyuncular.strip()})" if oyuncular.strip() else ad
+    takim_adi = st.text_input("Takım Adı:", value=f"Takım {len(st.session_state.takimlar) + 1}")
+    oyuncular = st.text_input("Takımdaki Oyuncular:", placeholder="Örn: Ahmet & Mehmet")
+    if st.button("➕ Takımı Turnuvaya Ekle", type="primary") and takim_adi.strip():
+        tam = f"{takim_adi.strip()} ({oyuncular.strip()})" if oyuncular.strip() else takim_adi.strip()
         st.session_state.takimlar.append(tam)
         st.rerun()
 
