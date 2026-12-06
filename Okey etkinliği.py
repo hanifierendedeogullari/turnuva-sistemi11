@@ -28,9 +28,9 @@ def tur_adi_belirle(takim_sayisi):
     elif takim_sayisi <= 8:
         return "⚡ ÇEYREK FİNAL"
     elif takim_sayisi <= 16:
-        return "🎯 SON 16 TURU"
+        return "🎯 SON 16 TURU (Çeyrek Final Öncesi)"
     else:
-        return f"🎯 {st.session_state.tur_sayaci}. ELEME TURU"
+        return f"🎯 {st.session_state.tur_sayaci}. ELEME TURU (Çeyrek Final Öncesi)"
 
 st.title("🀄 Okey Turnuvası - Doğrudan Eleme Sistemi")
 st.write("Takımları ekleyin, kura çekin ve maç sonu puanlarını girerek şampiyonu belirleyin.")
@@ -116,20 +116,20 @@ with col2:
                     })
 
                 st.session_state.tur_listesi = eslesmeler
-                st.success("✅ 1. Tur kurası çekildi! Eşleşmeler aşağıdaki turnuva tablosuna eklendi.")
+                st.success("✅ 1. Tur kurası çekildi! Eşleşmeler aşağıda açıldı.")
     else:
         st.info("Henüz takım eklenmedi. Sol taraftan takım ekleyerek başlayın.")
 
 st.divider()
 
 # ==========================================
-# BÖLÜM 2: TURNUVA ELEME TABLOSU VE PUAN GİRİŞİ
+# BÖLÜM 2: ÇEYREK FİNAL / YARI FİNAL / FİNAL VE PUAN GİRİŞİ
 # ==========================================
 aktif_takim_sayisi = len(st.session_state.takimlar)
 tur_basligi = tur_adi_belirle(aktif_takim_sayisi)
 
-st.header(f"2️⃣ {tur_basligi} - Eşleşmeler ve Puan Girişi")
-st.caption("Okey Kuralı: Puanı DÜŞÜK olan takım maçı kazanır. 2. turdan itibaren takım sayısı tek kalırsa önceki turda en düşük puan alan takım BAY geçer.")
+st.header(f"2️⃣ {tur_basligi} — Maçlar ve Puan Girişi")
+st.caption("Kural: Puanı DÜŞÜK olan takım üst tura çıkar. 2. turdan itibaren tek takım kalırsa önceki turda en düşük puanlı takım BAY geçer.")
 
 if not st.session_state.tur_listesi:
     if len(st.session_state.takimlar) == 1 and len(st.session_state.gecmis_maclar) > 0:
@@ -137,104 +137,8 @@ if not st.session_state.tur_listesi:
         st.balloons()
         st.success(f"🎉 TURNUVA ŞAMPİYONU: **{sampiyon}** 🎉")
     else:
-        st.info("Henüz aktif maç yok. Yukarıdan takımları ekleyip '1. Tur Kurasını Çek' butonuna basın.")
+        st.info("Henüz kura çekilmedi. Yukarıdan takımları ekleyip '1. Tur Kurasını Çek' butonuna basın.")
 else:
     for idx, mac in enumerate(st.session_state.tur_listesi):
         with st.container(border=True):
             t1 = mac["takim1"]
-            t2 = mac["takim2"]
-            no = mac["mac_no"]
-            sebep = mac.get("bay_sebebi", "")
-
-            st.markdown(f"#### Maç {no}: `{t1}` 🆚 `{t2}`")
-
-            if t2 == "BAY (Otomatik Tur Atladı)":
-                bilgi_metni = f"Üst tura doğrudan çıktı: **{t1}**"
-                if sebep:
-                    bilgi_metni += f" — *({sebep})*"
-                st.success(bilgi_metni)
-
-                if st.button("✅ Onayla ve Listeden Kaldır", key=f"bay_{st.session_state.tur_sayaci}_{idx}"):
-                    st.session_state.gecmis_maclar.append({
-                        "Tur": tur_basligi,
-                        "Eşleşme": f"{t1} vs BAY",
-                        "Skor": sebep if sebep else "-",
-                        "Üst Tura Çıkan": t1,
-                        "Elenen": "-"
-                    })
-                    st.session_state.tur_listesi.pop(idx)
-                    st.rerun()
-            else:
-                c1, c2, c3 = st.columns([2, 2, 2])
-
-                with c1:
-                    puan1 = st.number_input(
-                        f"{t1} Puanı:",
-                        min_value=0,
-                        step=10,
-                        value=0,
-                        key=f"p1_{st.session_state.tur_sayaci}_{idx}"
-                    )
-
-                with c2:
-                    puan2 = st.number_input(
-                        f"{t2} Puanı:",
-                        min_value=0,
-                        step=10,
-                        value=0,
-                        key=f"p2_{st.session_state.tur_sayaci}_{idx}"
-                    )
-
-                with c3:
-                    st.write("")
-                    st.write("")
-                    btn_key = f"onay_{st.session_state.tur_sayaci}_{idx}"
-                    if st.button("🏆 Puanı Onayla & Üst Tura Çıkar", key=btn_key, type="primary"):
-                        if puan1 == puan2:
-                            st.error("⚠️ Puanlar eşit! Kazananı belirlemek için farklı puan girin.")
-                        else:
-                            if puan1 < puan2:
-                                kazanan = t1
-                                kaybeden = t2
-                                kazanan_puani = puan1
-                            else:
-                                kazanan = t2
-                                kaybeden = t1
-                                kazanan_puani = puan2
-
-                            # Kazanan takımın bu turdaki son puanını hafızaya kaydet
-                            st.session_state.son_puanlar[kazanan] = kazanan_puani
-
-                            # Kaybedeni aktif takımlardan ve puan havuzundan çıkar
-                            if kaybeden in st.session_state.takimlar:
-                                st.session_state.takimlar.remove(kaybeden)
-                            if kaybeden in st.session_state.son_puanlar:
-                                del st.session_state.son_puanlar[kaybeden]
-
-                            # Maçı geçmiş tablosuna kaydet
-                            st.session_state.gecmis_maclar.append({
-                                "Tur": tur_basligi,
-                                "Eşleşme": f"{t1} vs {t2}",
-                                "Skor": f"{puan1} - {puan2}",
-                                "Üst Tura Çıkan": kazanan,
-                                "Elenen": kaybeden
-                            })
-
-                            st.session_state.tur_listesi.pop(idx)
-                            st.rerun()
-
-    # Tur tamamlandığında kalan takımlarla yeni tur başlatma (2. Tur ve sonrası)
-    if len(st.session_state.tur_listesi) == 0:
-        kalan_sayi = len(st.session_state.takimlar)
-
-        if kalan_sayi == 1:
-            sampiyon = st.session_state.takimlar[0]
-            st.balloons()
-            st.success(f"🎉 TURNUVA ŞAMPİYONU: **{sampiyon}** 🎉")
-        elif kalan_sayi > 1:
-            st.info(f"Bu tur tamamlandı! Üst tura yükselen takım sayısı: **{kalan_sayi}**")
-            if st.button("➡️ Üst Tur Eşleşmeleri İçin Yeni Kura Çek", type="primary"):
-                st.session_state.tur_sayaci += 1
-                kalanlar = st.session_state.takimlar.copy()
-                bay_takim = None
-                bay_pu
