@@ -22,10 +22,14 @@ st.header("1️⃣ Takım Kaydı & Kura Çekimi")
 col1, col2 = st.columns(2)
 
 with col1:
-    takim_adi = st.text_input("Takım Adı:", value=f"Takım {len(st.session_state.takimlar) + 1}")
-    oyuncular = st.text_input("Takımdaki Oyuncular:", placeholder="Örn: Ahmet & Mehmet")
-    if st.button("➕ Takımı Turnuvaya Ekle", type="primary") and takim_adi.strip():
-        tam = f"{takim_adi.strip()} ({oyuncular.strip()})" if oyuncular.strip() else takim_adi.strip()
+    with st.form("takim_ekle_formu", clear_on_submit=True):
+        takim_adi = st.text_input("Takım Adı:", placeholder="Örn: A Takımı")
+        oyuncular = st.text_input("Takımdaki Oyuncular:", placeholder="Örn: Ahmet & Mehmet")
+        eklendi = st.form_submit_button("➕ Takımı Turnuvaya Ekle", type="primary")
+
+    if eklendi:
+        ad = takim_adi.strip() if takim_adi.strip() else f"Takım {len(st.session_state.takimlar) + 1}"
+        tam = f"{ad} ({oyuncular.strip()})" if oyuncular.strip() else ad
         st.session_state.takimlar.append(tam)
         st.rerun()
 
@@ -56,8 +60,7 @@ with col2:
             st.session_state.tur_listesi = eslesmeler
             st.rerun()
 
-st.divider()
-# 2. BÖLÜM: ÇEYREK FİNAL / YARI FİNAL / FİNAL
+st.divider()# 2. BÖLÜM: ÇEYREK FİNAL / YARI FİNAL / FİNAL
 tur_basligi = tur_adi_belirle(len(st.session_state.takimlar))
 st.header(f"2️⃣ {tur_basligi} — Maçlar ve Puan Girişi")
 st.caption("Kural: Puanı DÜŞÜK olan üst tura çıkar. 2. turdan itibaren tek takım kalırsa önceki turun en düşük puanlısı BAY geçer.")
